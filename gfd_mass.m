@@ -41,13 +41,6 @@ end
 for j = 1:n_st
     % Sensitivity wrt phi
     figure('color','w')
-    % sgtitle(['Relative error of GFD sensitivities for a rocket with ',...
-    %     num2str(n_st),' stages and ',num2str(n_e),' engines.']);
-    % subtitle(['Stage ',num2str(n_st-(j-1))])
-
-    sgtitle({'Relative error of GFD sensitivities for a rocket',[' with ',...
-        num2str(n_st),' stages and ',num2str(n_e),' engines.',' (Stage ',num2str(n_st-(j-1)),')']});
-
     subplot(3,1,1)
     semilogx(pert, Effd_phi(j,:),'ro--');
     hold on
@@ -62,6 +55,7 @@ for j = 1:n_st
     legend('Forward FD','Central FD');
     
     set(gca,'ylim',[-5 5]);
+    title(sprintf('Error of finite difference sensitivities (stage %d of %d, %d engines)',n_st-(j-1),n_st,n_e))
     
     % Sensitivity wrt th
     subplot(3,1,2)

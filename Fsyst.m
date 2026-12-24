@@ -1,23 +1,28 @@
-function Z = Fsyst(t,t0,y,g0,W,m_dot,gamma,Rg,CF_vac,Pc,MFP_Me,MFP_Mt,At,S,n_e)
-% Function that evaluates the two differential equations
+function Z = Fsyst(t,y,m0,eng,n_eng,S)
+% FSYST Equations of motion of a point mass over a spherical Earth, with
+% thrust along the velocity (gravity turn).
+%   t   time since the start of the stage burn [s]
+%   y   [altitude [m]; velocity [m/s]; flight path angle [rad]]
+%   m0  mass at the start of the stage burn [kg]
 
-Z = zeros(3,1);
+Rt = 6371e3; % Radius of the Earth [m]
 
-Rt = 6371e3; % [m]
+m = m0 - eng.m_dot*n_eng*t;
+% The optimizer may try rockets that stall or fall back to the ground. Limiting the
+% altitude and velocity used here keeps the equations finite in those cases.
+alt = max(y(1),0);
+v = max(y(2),1);
 
-m0 = W/g0;
-m = m0-m_dot*n_e*(t-t0);
-[Pext,rho_ext,Text] = Compute_P_rho_Text(y(1));
-Pa = Pext;
-M = y(2)/sqrt(gamma*Rg*Text);
+[Pa,rho_ext,Text] = Compute_P_rho_Text(alt);
+M = v/sqrt(1.4*287*Text);    % Flight Mach number, in air
 Cd = ComputeCd(M);
-g = gravity(y(1));
+g = gravity(alt);
 
-Z(1) = y(2)*sin(y(3));
+thrust = (eng.CF_vac - Pa/eng.Pc*eng.Ae_At)*eng.Pc*eng.At*n_eng;
+drag = 0.5*rho_ext*v^2*S*Cd;
 
-Z(2) = 1/m*((CF_vac-Pa/Pc*MFP_Mt/MFP_Me)*Pc*At*n_e)-rho_ext*y(2)^2*S*Cd/(2*m)-g*sin(y(3));
-
-Z(3) = -(g/y(2) - y(2)/(Rt+y(1)))*cos(y(3));
+Z = [y(2)*sin(y(3));
+     (thrust - drag)/m - g*sin(y(3));
+     -(g/v - v/(Rt+alt))*cos(y(3))];
 
 end
-

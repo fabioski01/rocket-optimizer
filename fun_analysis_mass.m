@@ -22,7 +22,7 @@ L_range = 0.01 :step_L:range_L; % Range and step for length
 f_phi = zeros(size(phi_range));
 for i = 1:length(phi_range)
     phi_temp = phi;
-    phi_temp(1) = phi_range(i); % Change first stage diameter as an example
+    phi_temp(end) = phi_range(i); % Change first stage diameter as an example
     f_phi(i) = structural_mass(phi_temp, th, L, n_st, n_e);
 end
 
@@ -33,14 +33,14 @@ plot(phi_range, f_phi, '-');
 xlabel('1st Stage Diameter [m]');
 ylabel('Structural Mass [kg]');
 title('Objective Function Analysis: Diameter 1st stage');
-legend([', S1 thickness [m] = ', num2str(th(3)), ', S1 length [m] = ', num2str(L(3)),  ', Number of stages = ', num2str(n_st), ', Number of S1 engines = ', num2str(n_e)], 'Location', 'best');
+legend(['S1 thickness [m] = ', num2str(th(3)), ', S1 length [m] = ', num2str(L(3)),  ', Number of stages = ', num2str(n_st), ', Number of S1 engines = ', num2str(n_e)], 'Location', 'best');
 grid on;
 
 % Objective Function analysis for th
 f_th = zeros(size(th_range));
 for i = 1:length(th_range)
     th_temp = th;
-    th_temp(1) = th_range(i); % Change first stage wall thickness as an example
+    th_temp(end) = th_range(i); % Change first stage wall thickness as an example
     f_th(i) = structural_mass(phi, th_temp, L, n_st, n_e);
 end
 
@@ -56,7 +56,7 @@ grid on;
 f_L = zeros(size(L_range));
 for i = 1:length(L_range)
     L_temp = L;
-    L_temp(1) = L_range(i); % Change first stage length
+    L_temp(end) = L_range(i); % Change first stage length
     f_L(i) = structural_mass(phi, th, L_temp, n_st, n_e);
 end
 
@@ -72,14 +72,14 @@ grid on;
 % Objective Function analysis for n_st
 n_st_values = 2:1:3; % cant go more than 3 due to how other functions are defined. Also no less than 2 because how the code is defined
 f_n_st = zeros(size(n_st_values));
-total_L = sum(L)
+total_L = sum(L);
 % L_loop = [total_L, total_L/2, total_L/3];
 L_loop = [total_L/2, total_L/3];
 % L_loop = [30, 15, 10];
 f_L = zeros(size(L_loop));
 for i = 1:length(L_loop)
     L_temp = L;
-    L_temp(1) = L_loop(i); % Change first stage length
+    L_temp(end) = L_loop(i); % Change first stage length
     f_n_st(i) = structural_mass(phi, th, L_temp, n_st_values(i), n_e);
 end
 
