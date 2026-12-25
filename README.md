@@ -67,6 +67,7 @@ Run `main.m`. In MATLAB it needs the Optimization Toolbox. It also runs in GNU O
 | `flightModel.m`, `Fsyst.m` | Ascent trajectory and equations of motion |
 | `engine.m` | Nozzle performance |
 | `parameters.m` | Payload, orbit, engines and material |
+| `check_result.m` | Checks the result of `main.m`, used by the automatic MATLAB test |
 | `analysis.m` | Studies of the structural mass and its sensitivities |
 | `multistage_theory.m` | Separate first estimate with ideal staging theory |
 

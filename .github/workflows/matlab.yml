@@ -1,0 +1,22 @@
+name: MATLAB
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: matlab-actions/setup-matlab@v2
+        with:
+          products: Optimization_Toolbox
+      - name: Optimize the rocket and check the result
+        uses: matlab-actions/run-command@v2
+        with:
+          command: main; check_result
