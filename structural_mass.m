@@ -22,7 +22,13 @@ M_f = rho*(V1+V2+V3);
 % Compute structural mass
 M_str = 0;
 for i = 1:n_st
-    M_str = M_str + rho*L(i)*pi*((phi(i)/2)^2-(phi(i)/2-th(i))^2);
+    if i == n_st
+        L_eng = L_eng_sl;
+    else
+        L_eng = L_eng_vac;
+    end
+    M_prop = rho_prop*pi*(phi(i)/2-th(i))^2*(L(i)-L_eng);
+    M_str = M_str + rho*L(i)*pi*((phi(i)/2)^2-(phi(i)/2-th(i))^2) + M_fix + k_prop*M_prop;
 end
 M_str = M_str + M_f + M_eng_sl*n_e + M_eng_vac*(n_st-1);
 

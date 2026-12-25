@@ -1,4 +1,9 @@
-function [g,h] = constraints(phi,th,L,n_st,n_e)
+function [g,h,res] = constraints(phi,th,L,n_st,n_e,kick_time,kick_angle)
+% CONSTRAINTS Structural, geometric and mission constraints of the rocket.
+%   g    inequality constraints, satisfied when g <= 0
+%   h    equality constraints, satisfied when h = 0
+%   res  trajectory, loads and masses, for plotting
+% Vectors phi, th and L are ordered [last stage ... 1st stage].
 
 % Define constant parameters
 alpha = 0; % initialize variable such that matlab does not use its built-in function
@@ -67,14 +72,14 @@ for i = 1:n_st-1
     M_prop(i) = V_tank_23*rho_prop;
     V_shell_23 = pi*(phi(i)/2)^2*l(2*i+2) - V_tank_23; % Volume of the rocket shell for the lenght of a single tank [m^3]
     V_eng_vac = pi*(phi(i)/2)^2*l(2*i+3) - pi*(phi(i)/2 - th(i))^2*l(2*i+3); % Volume of the rocket shell for the lenght of a vacuum engine [m^3]
-    M_23(:,i) = [V_shell_23*rho + M_prop(i); V_eng_vac*rho + M_eng_vac];
+    M_23(:,i) = [V_shell_23*rho + M_prop(i) + M_fix + k_prop*M_prop(i); V_eng_vac*rho + M_eng_vac];
 end
 M_23 = reshape(M_23,1,[]);
 
 M_prop(end) = V_tank*rho_prop;
 M = [V1*rho, V2*rho + M_pl, V3*rho,...
      M_23,...
-     V_shell*rho + M_prop(end), V_eng_sl*rho + M_eng_sl*n_e]; % Mass of each component [kg]
+     V_shell*rho + M_prop(end) + M_fix + k_prop*M_prop(end), V_eng_sl*rho + M_eng_sl*n_e]; % Mass of each component [kg]
 m = M./l; % Mass of each component (per unit length) [kg/m]
 
 cg_local = zeros(1,length(l)); % CoG of each component using local coord [m]
@@ -86,15 +91,13 @@ Cp = zeros(1,length(l)); % Center of pressure of each component using global coo
 Cna = zeros(1,length(l)); % Slope of the normal force coefficient at alpha = 0 of each component (per unit length) [1/m]
 Cd = zeros(1,length(l)); % Drag coefficient of each component (per unit length) [1/m]
 
-x1 = 0:0.1:l(1); theta = acos(1-2*x1/l(1)); 
-y1 = phi_pl/2*sqrt(theta-sin(2*theta)/2)/sqrt(pi);
-polyin1 = polyshape(x1,y1);
-[cg_n1,~] = centroid(polyin1); % CoG of the nose cone of the fairing [m]
+x1 = linspace(0,l(1),200); theta = acos(1-2*x1/l(1));
+y1 = phi_pl/2*sqrt(max(theta-sin(2*theta)/2,0))/sqrt(pi);
+cg_n1 = trapz(x1,x1.*y1)/trapz(x1,y1); % CoG of the nose cone of the fairing [m]
 
-x3 = [0, 0, l(3), l(3)];
-y3 = [0, phi_pl/2, phi(1)/2, 0];
-polyin3 = polyshape(x3,y3);
-[cg_n3,~] = centroid(polyin3); % CoG of the conical boattail of the fairing [m]
+x3 = linspace(0,l(3),200);
+y3 = phi_pl/2 + (phi(1)-phi_pl)/2*x3/l(3);
+cg_n3 = trapz(x3,x3.*y3)/trapz(x3,y3); % CoG of the conical boattail of the fairing [m]
 
 suma = 0;
 for i = 1:length(l)
@@ -108,7 +111,7 @@ for i = 1:length(l)
     elseif (i == 3)
         cg_local(i) = cg_n3;
         cg(i) = cg_local(i) + suma;
-        Cp_local(i) = l(i)/3*(1+(1-phi_pl/phi(1))/(1-(phi_pl/phi(1))^2));
+        Cp_local(i) = l(i)/3*(1+1/(1+phi_pl/phi(1)));
         Cp(i) = Cp_local(i) + suma;
         Cna(i) = 8/(pi*phi_pl^2)*(pi*phi(1)^2/4 - pi*phi_pl^2/4)/l(i);
         Cd(i) = 0.15/sum(l);
@@ -125,23 +128,22 @@ end
 CG = sum(m.*l.*cg)/sum(m.*l); % Total CoG [m]
 
 
-%%-------------------------------------------------------
 %% FLIGHT MODEL
 
 for i = 1:n_st-1
     V_tank_23 = pi*(phi(i)/2 - th(i))^2*l(2*i+2);
     V_shell_23 = pi*(phi(i)/2)^2*l(2*i+2) - V_tank_23; % Volume of the rocket shell for the lenght of a single tank [m^3]
     V_eng_vac = pi*(phi(i)/2)^2*l(2*i+3) - pi*(phi(i)/2 - th(i))^2*l(2*i+3); % Volume of the rocket shell for the lenght of a vacuum engine [m^3]
-    M_str23(i) = V_shell_23*rho + V_eng_vac*rho + M_eng_vac;
+    M_str23(i) = V_shell_23*rho + V_eng_vac*rho + M_eng_vac + M_fix + k_prop*M_prop(i);
 end
 M_str23 = reshape(M_str23,1,[]);
 
 M_str = [V1*rho + V2*rho + V3*rho,...
          M_str23,...
-         V_shell*rho + V_eng_sl*rho + M_eng_sl*n_e]; % Structural mass [kg]
+         V_shell*rho + V_eng_sl*rho + M_eng_sl*n_e + M_fix + k_prop*M_prop(end)]; % Structural mass [kg]
 
-[h_end,v_end,Ae,q] = flightModel(phi,n_st,n_e,M_prop,M_str);
-%%-------------------------------------------------------
+traj = flightModel(phi,n_st,n_e,M_prop,M_str,kick_time,kick_angle);
+q = traj.q_max;
 
 
 t = zeros(1,length(l));
@@ -198,41 +200,9 @@ for i = 1:length(l)
     N_last = N(end,i);
 end
 
-% pos = reshape(pos,1,[]);
-% D = reshape(D,1,[]);
-% Ix = reshape(Ix,1,[]);
-% F = reshape(F,1,[]);
-% Iy = reshape(Iy,1,[]);
-% N = reshape(N,1,[]);
-% MIy = reshape(MIy,1,[]);
-% MN = reshape(MN,1,[]);
-
 Axial = F - D - Ix;
-figure
-plot(reshape(pos,1,[]),reshape(Axial,1,[])/1e3)
-hold on
-plot(reshape(pos,1,[]),zeros(1,length(reshape(pos,1,[]))),'k-')
-xlabel('x (m)','Interpreter','latex')
-ylabel('Axial force (kN)','Interpreter','latex')
-xlim([0 sum(l)])
-
 Shear = N - Iy;
-figure
-plot(reshape(pos,1,[]),reshape(Shear,1,[]))
-hold on
-plot(reshape(pos,1,[]),zeros(1,length(reshape(pos,1,[]))),'k-')
-xlabel('x (m)','Interpreter','latex')
-ylabel('Shear force (N)','Interpreter','latex')
-xlim([0 sum(l)])
-
 Bending = MIy + MN;
-figure
-plot(reshape(pos,1,[]),reshape(Bending,1,[])/1e3)
-hold on
-plot(reshape(pos,1,[]),zeros(1,length(reshape(pos,1,[]))),'k--')
-xlabel('x (m)','Interpreter','latex')
-ylabel('Bending moment (kNm)','Interpreter','latex')
-xlim([0 sum(l)])
 
 
 %% STRESSES
@@ -252,36 +222,14 @@ den = [L_pl^2*phi_pl*th_pl, L_pl^2*phi_pl*th_pl, L_pl^2*phi_pl*th_pl,...
        L(end)^2*phi(end)*th(end), L(end)^2*phi(end)*th(end)];
 sig_crit = pi*E*I./den; % Critical buckling stress
 
-sig_c_max = abs(min(sig_axial+sig_bending));
-sig_t_max = abs(max(sig_axial+sig_bending));
+% Bending compresses one side of the rocket and stretches the other
+sig_c_max = max(max(-(sig_axial-abs(sig_bending))),0);
+sig_t_max = max(max(sig_axial+abs(sig_bending)),0);
 sig_s_max = max(abs(sig_shear));
-% fprintf('Maximum compressive stress (MPa): %.4f\n',sig_c_max/1e6)
-% fprintf('Maximum tensile stress (MPa): %.4f\n',sig_t_max/1e6)
-% fprintf('Maximum shear stress (MPa): %.4f\n',sig_s_max/1e6)
-
-
-%% GEOMETRY
-% x2 = [x1(end), x1(end)+l(2)]; y2 = [y1(end), y1(end)];
-% x3 = [x2(end), x2(end)+l(3)]; y3 = [y1(end), phi(1)/2];
-% x4 = [x3(end), x3(end)+sum(l(4:end)), x3(end)+sum(l(4:end))]; y4 = [y3(end), y3(end), 0];
-% 
-% figure
-% plot(x1,y1,'k')
-% hold on
-% plot(x2,y2,'k')
-% plot(x3,y3,'k')
-% plot(x4,y4,'k')
-% plot(x1,-y1,'k')
-% plot(x2,-y2,'k')
-% plot(x3,-y3,'k')
-% plot(x4,-y4,'k')
-% plot([x3(end), x3(end)],[-phi/2, phi/2],'k')
-% plot([sum(l(1:5)), sum(l(1:5))],[-phi/2, phi/2],'k')
-% plot([sum(l(1:7)), sum(l(1:7))],[-phi/2, phi/2],'k')
-% axis equal
 
 
 %% CONSTRAINTS
+% Written as demand/capacity - 1, which stays finite when a stress is zero
 
 g = zeros(1,8*n_st);
 for i = n_st:-1:1
@@ -290,10 +238,10 @@ for i = n_st:-1:1
     sig_s_max_st = max(sig_s_max([i*2+3-1,i*2+3]));
     sig_crit_st = max(sig_crit([i*2+3-1,i*2+3]));
 
-    g(6*n_st-5-6*(i-1)) = 1 - sig_y/(SF*sig_c_max_st); % g1
-    g(6*n_st-4-6*(i-1)) = 1 - sig_y/(SF*sig_t_max_st); % g2
-    g(6*n_st-3-6*(i-1)) = 1 - sig_s/(SF*sig_s_max_st); % g3
-    g(6*n_st-2-6*(i-1)) = 1 - sig_crit_st/(SF*sig_c_max_st); % g4
+    g(6*n_st-5-6*(i-1)) = SF*sig_c_max_st/sig_y - 1; % g1
+    g(6*n_st-4-6*(i-1)) = SF*sig_t_max_st/sig_y - 1; % g2
+    g(6*n_st-3-6*(i-1)) = SF*sig_s_max_st/sig_s - 1; % g3
+    g(6*n_st-2-6*(i-1)) = SF*sig_c_max_st/sig_crit_st - 1; % g4
     g(6*n_st-1-6*(i-1)) = 20*th(i)/phi(i) - 1; % g5
     g(6*n_st-0-6*(i-1)) = phi(i)/L(i) - 1; % g6
 end
@@ -303,20 +251,24 @@ for i = 1:n_st-1
 end
 
 for i = 1:n_st
-    Aexit = Ae(1);
-    phi_e = 2*sqrt(Aexit/pi);
-    g(7*n_st-1+i) = 1 - ((phi(i)-2*th(i))/phi_e)^2; % g8
-    if ((n_st==2) && (i==n_st)) || ((n_st==3) && (i==n_st))
-        Aexit = Ae(2);
-        phi_e = 2*sqrt(Aexit/pi);
-        g(7*n_st-1+i) = 1 - 1/n_e*((phi(i)-2*th(i))/phi_e)^2; % g8
+    % g8: the engines must fit inside the stage
+    if i == n_st
+        phi_e = 2*sqrt(traj.Ae(2)/pi); n_eng = n_e;
+    else
+        phi_e = 2*sqrt(traj.Ae(1)/pi); n_eng = 1;
     end
+    g(7*n_st-1+i) = 1 - 1/n_eng*((phi(i)-2*th(i))/phi_e)^2;
 end
 
-g(end) = 1 - v_end/v_tar; % g9
+g(end) = 1 - traj.v_end/v_tar; % g9
 
-h = zeros(1,1);
-h(1) = h_end/h_tar - 1;
+h = [traj.h_end/h_tar - 1, traj.gamma_end]; % target altitude, reached in horizontal flight
 
+if nargout > 2
+    res.traj = traj;
+    res.pos = pos; res.axial = Axial; res.shear = Shear; res.bending = Bending;
+    res.M_prop = M_prop; res.M_str = M_str;
+    res.M_0 = sum(M_prop) + sum(M_str) + M_pl;
+end
 
 end

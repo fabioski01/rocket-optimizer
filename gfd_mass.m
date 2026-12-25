@@ -11,6 +11,12 @@ dM_dphi = rho*L.*pi.*th; dM_dphi(1) = dM_dphi(1) + 1/32*pi*L_pl*th_pl*rho;
 dM_dth = rho*L.*pi.*(phi-2*th);
 dM_dL = rho*pi*((phi/2).^2 -(phi/2-th).^2);
 
+% Contribution of the mass that depends on the propellant
+L_tank = L - [L_eng_vac*ones(1,n_st-1), L_eng_sl];
+dM_dphi = dM_dphi + k_prop*rho_prop*pi*(phi/2-th).*L_tank;
+dM_dth = dM_dth - 2*k_prop*rho_prop*pi*(phi/2-th).*L_tank;
+dM_dL = dM_dL + k_prop*rho_prop*pi*(phi/2-th).^2;
+
 % Relative design perturbations
 pert = 10.^[-15:-1];
 
@@ -41,13 +47,6 @@ end
 for j = 1:n_st
     % Sensitivity wrt phi
     figure('color','w')
-    % sgtitle(['Relative error of GFD sensitivities for a rocket with ',...
-    %     num2str(n_st),' stages and ',num2str(n_e),' engines.']);
-    % subtitle(['Stage ',num2str(n_st-(j-1))])
-
-    sgtitle({'Relative error of GFD sensitivities for a rocket',[' with ',...
-        num2str(n_st),' stages and ',num2str(n_e),' engines.',' (Stage ',num2str(n_st-(j-1)),')']});
-
     subplot(3,1,1)
     semilogx(pert, Effd_phi(j,:),'ro--');
     hold on
@@ -62,6 +61,7 @@ for j = 1:n_st
     legend('Forward FD','Central FD');
     
     set(gca,'ylim',[-5 5]);
+    title(sprintf('Error of finite difference sensitivities (stage %d of %d, %d engines)',n_st-(j-1),n_st,n_e))
     
     % Sensitivity wrt th
     subplot(3,1,2)
