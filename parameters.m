@@ -25,4 +25,12 @@ sig_s = 200e6;          % Shear strength [Pa]
 
 h_tar = 300e3;          % Target orbital altitude [m]
 v_tar = 7.73e3;         % Target orbital velocity [m/s]
+v_rot = 408;            % Velocity of the launch site due to the rotation of the Earth, flying east from 28.5 deg latitude [m/s]
+
+eta_eng = 0.92;         % Real to ideal thrust of the engines, set to match the Merlin engines
+
+% Everything the shell and the engines don't include: tank ends, pressurization,
+% plumbing, separation systems and avionics. Set from the stages in validation.m.
+M_fix = 500;            % Fixed mass per stage [kg]
+k_prop = 0.02;          % Mass per kg of propellant [-]
 

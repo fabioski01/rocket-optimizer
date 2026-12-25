@@ -72,14 +72,14 @@ for i = 1:n_st-1
     M_prop(i) = V_tank_23*rho_prop;
     V_shell_23 = pi*(phi(i)/2)^2*l(2*i+2) - V_tank_23; % Volume of the rocket shell for the lenght of a single tank [m^3]
     V_eng_vac = pi*(phi(i)/2)^2*l(2*i+3) - pi*(phi(i)/2 - th(i))^2*l(2*i+3); % Volume of the rocket shell for the lenght of a vacuum engine [m^3]
-    M_23(:,i) = [V_shell_23*rho + M_prop(i); V_eng_vac*rho + M_eng_vac];
+    M_23(:,i) = [V_shell_23*rho + M_prop(i) + M_fix + k_prop*M_prop(i); V_eng_vac*rho + M_eng_vac];
 end
 M_23 = reshape(M_23,1,[]);
 
 M_prop(end) = V_tank*rho_prop;
 M = [V1*rho, V2*rho + M_pl, V3*rho,...
      M_23,...
-     V_shell*rho + M_prop(end), V_eng_sl*rho + M_eng_sl*n_e]; % Mass of each component [kg]
+     V_shell*rho + M_prop(end) + M_fix + k_prop*M_prop(end), V_eng_sl*rho + M_eng_sl*n_e]; % Mass of each component [kg]
 m = M./l; % Mass of each component (per unit length) [kg/m]
 
 cg_local = zeros(1,length(l)); % CoG of each component using local coord [m]
@@ -134,13 +134,13 @@ for i = 1:n_st-1
     V_tank_23 = pi*(phi(i)/2 - th(i))^2*l(2*i+2);
     V_shell_23 = pi*(phi(i)/2)^2*l(2*i+2) - V_tank_23; % Volume of the rocket shell for the lenght of a single tank [m^3]
     V_eng_vac = pi*(phi(i)/2)^2*l(2*i+3) - pi*(phi(i)/2 - th(i))^2*l(2*i+3); % Volume of the rocket shell for the lenght of a vacuum engine [m^3]
-    M_str23(i) = V_shell_23*rho + V_eng_vac*rho + M_eng_vac;
+    M_str23(i) = V_shell_23*rho + V_eng_vac*rho + M_eng_vac + M_fix + k_prop*M_prop(i);
 end
 M_str23 = reshape(M_str23,1,[]);
 
 M_str = [V1*rho + V2*rho + V3*rho,...
          M_str23,...
-         V_shell*rho + V_eng_sl*rho + M_eng_sl*n_e]; % Structural mass [kg]
+         V_shell*rho + V_eng_sl*rho + M_eng_sl*n_e + M_fix + k_prop*M_prop(end)]; % Structural mass [kg]
 
 traj = flightModel(phi,n_st,n_e,M_prop,M_str,kick_time,kick_angle);
 q = traj.q_max;

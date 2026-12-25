@@ -12,7 +12,7 @@ function [x,f,info] = optimizeRocket(x0,n_st,n_e)
 % Uses fmincon in MATLAB (Optimization Toolbox) and sqp in Octave.
 
 o = ones(1,n_st);
-lb = [2*o,   0.001*o, 7*o,   5, deg2rad(0.1)];
+lb = [2*o,   0.003*o, 7*o,   5, deg2rad(0.1)];
 ub = [5*o,   0.02*o,  40*o, 30, deg2rad(30)];
 
 % Scale every variable to the range 0 to 1

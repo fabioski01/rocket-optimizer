@@ -6,8 +6,8 @@ parameters;
 traj = res.traj;
 if ~exist(folder,'dir'), mkdir(folder); end
 
-data = {traj.y(1,:)/1e3, traj.y(2,:)/1e3, rad2deg(traj.y(3,:)), traj.q/1e3};
-labels = {'Altitude [km]','Velocity [km/s]','Flight path angle [deg]','Dynamic pressure [kPa]'};
+data = {traj.y(1,:)/1e3, traj.v_inertial/1e3, rad2deg(traj.gamma_inertial), traj.q/1e3};
+labels = {'Altitude [km]','Inertial velocity [km/s]','Flight path angle [deg]','Dynamic pressure [kPa]'};
 target = [h_tar/1e3, v_tar/1e3, 0, NaN];
 colors = [0.16 0.47 0.84; 0.76 0.25 0.05; 0.10 0.50 0.35];
 

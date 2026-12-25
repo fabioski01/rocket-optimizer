@@ -1,6 +1,6 @@
 % Check the rocket found by main.m. Run it right after main.m.
 % The reference mass was obtained with Octave.
-reference = 6344; % Structural mass with 4 engines [kg]
+reference = 13142; % Structural mass with 2 stages and 5 engines [kg]
 
 m = structural_mass(phi,th,L,n_st,n_e);
 violation = max([g, abs(h)]);

@@ -19,4 +19,4 @@ jobs:
       - name: Optimize the rocket and check the result
         uses: matlab-actions/run-command@v2
         with:
-          command: main; check_result
+          command: main; check_result; validation
