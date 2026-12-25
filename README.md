@@ -1,5 +1,7 @@
 # Rocket optimizer
 
+[![MATLAB](https://github.com/fabioski01/rocket-optimizer/actions/workflows/matlab.yml/badge.svg)](https://github.com/fabioski01/rocket-optimizer/actions/workflows/matlab.yml)
+
 Finds the lightest three-stage rocket that can bring a 7 t payload to a 300 km orbit. It optimizes the size of the stages and the ascent trajectory together, in MATLAB or Octave.
 
 Started as the final project of the TU Delft course ME46060, Engineering Optimization: Concepts and Applications, by Jan Canet and Fabio Meloni (2024). Completed in December 2026.
@@ -56,7 +58,9 @@ Three engines give an even lighter rocket (5.69 t), but its thrust-to-weight rat
 
 ## Run it
 
-Run `main.m`. In MATLAB it needs the Optimization Toolbox. It also runs in GNU Octave, where all results here were made (Octave 8.4, about 6 minutes). The MATLAB branch, which calls `fmincon`, has not been tested yet.
+Run `main.m`. In MATLAB it needs the Optimization Toolbox. There it takes a few seconds. It also runs in GNU Octave without extra packages, in about 6 minutes, and all results here were made with Octave 8.4.
+
+GitHub runs `main.m` in MATLAB after every push and checks the result. MATLAB (`fmincon`) and Octave (`sqp`) find the same 6344 kg rocket. Their kick times and angles differ slightly, because several combinations lead to the same mass.
 
 | File | Content |
 |---|---|
